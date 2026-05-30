@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Crypto Trading - Live Market Data</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0f1419;
+            --bg-light: #1a1f2e;
+            --bg-lighter: #252d3d;
+            --text: #f0f2f5;
+            --text-mute: #b0b8c1;
+            --text-dim: #7a8290;
+            --green: #00d4aa;
+            --blue: #0099ff;
+            --red: #ff3b5c;
+            --yellow: #ffa500;
+            --border: #3a424f;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--bg-light), var(--bg-lighter));
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--blue), var(--green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            background: var(--bg-lighter);
+            padding: 8px 15px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.error {
+            background: var(--red);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .control {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        select, input {
+            background: var(--bg-lighter);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--green);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--green), #00a587);
+            border: none;
+            color: var(--bg);
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 170, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-light), var(--bg-lighter));
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .stat-value.positive {
+            color: var(--green);
+        }
+
+        .stat-value.negative {
+            color: var(--red);
+        }
+
+        .table-wrapper {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--bg-lighter);
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-lighter);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge.gold {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+        }
+
+        .badge.silver {
+            background: rgba(192, 192, 192, 0.2);
+            color: #c0c0c0;
+        }
+
+        .badge.new {
+            background: rgba(0, 153, 255, 0.2);
+            color: var(--blue);
+        }
+
+        .error-box {
+            background: rgba(255, 59, 92, 0.1);
+            border: 1px solid var(--red);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--red);
+        }
+
+        .success-box {
+            background: rgba(0, 212, 170, 0.1);
+            border: 1px solid var(--green);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--green);
+        }
+
+        .info-box {
+            background: rgba(0, 153, 255, 0.1);
+            border: 1px solid var(--blue);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--blue);
+        }
+
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-dim);
+        }
+
+        .responsive {
+            overflow-x: auto;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .controls {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">💱 P2P TRADER</div>
+            <div class="status" id="status">
+                <span class="status-dot"></span>
+                <span>Ready</span>
+            </div>
+        </header>
+
+        <!-- Alert Messages -->
+        <div id="alertBox"></div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control">
+                <label>Crypto</label>
+                <select id="crypto" onchange="handleRefresh()">
+                    <option value="USDT">USDT</option>
+                    <option value="USDC">USDC</option>
+                    <option value="BTC">BTC</option>
+                    <option value="ETH">ETH</option>
+                    <option value="BNB">BNB</option>
+                </select>
+            </div>
+
+            <div class="control">
+                <label>Fiat</label>
+                <select id="fiat" onchange="handleRefresh()">
+                    <option value="INR">INR (India)</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="RUB">RUB</option>
+                </select>
+            </div>
+
+            <div class="control">
+                <label>Side</label>
+                <select id="side" onchange="handleRefresh()">
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                </select>
+            </div>
+
+            <div class="control">
+                <label>Items</label>
+                <select id="pageSize">
+                    <option value="10">10</option>
+                    <option value="25" selected>25</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+
+            <div class="control">
+                <label>&nbsp;</label>
+                <button class="btn" onclick="handleRefresh()" id="refreshBtn">🔄 Refresh</button>
+            </div>
+
+            <div class="control">
+                <label>&nbsp;</label>
+                <button class="btn" onclick="testConnection()" style="background: var(--blue);">📡 Test API</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="statsContainer">
+            <div class="stat-card">
+                <div class="stat-label">Buy Price</div>
+                <div class="stat-value" id="statBuy">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Sell Price</div>
+                <div class="stat-value" id="statSell">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Spread</div>
+                <div class="stat-value" id="statSpread">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Offers Found</div>
+                <div class="stat-value" id="statCount">0</div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrapper">
+            <div class="responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Merchant</th>
+                            <th>Price</th>
+                            <th>Min/Max</th>
+                            <th>Available</th>
+                            <th>Level</th>
+                            <th>Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                <div class="loader"></div>
+                                <p style="margin-top: 10px;">Click "Refresh" to load data...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Help Info -->
+        <div class="info-box">
+            <strong>💡 Tips:</strong> If you see "Fetch Error", it's a network/API issue. Try different currency combinations (USDT+INR, USDT+USD, BTC+USD). Open browser console (F12) for debug info.
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://p2p.walletbot.me/p2p/integration-api/v1/item/online';
+        const API_KEY = 'gUOzsxa3qvXhtBgW8F1xEcgL11Hum4VnGdnX';
+
+        let lastData = null;
+        let isLoading = false;
+
+        // Update status
+        function setStatus(text, isError = false) {
+            const status = document.getElementById('status');
+            if (isError) {
+                status.innerHTML = `<span class="status-dot error"></span><span>${text}</span>`;
+            } else {
+                status.innerHTML = `<span class="status-dot"></span><span>${text}</span>`;
+            }
+        }
+
+        // Show alert
+        function showAlert(message, type = 'error') {
+            const box = document.getElementById('alertBox');
+            const className = type === 'error' ? 'error-box' : type === 'success' ? 'success-box' : 'info-box';
+            box.innerHTML = `<div class="${className}">${message}</div>`;
+            setTimeout(() => {
+                box.innerHTML = '';
+            }, 5000);
+        }
+
+        // Test connection
+        async function testConnection() {
+            console.log('🧪 Testing API connection...');
+            setStatus('Testing...', false);
+
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': API_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        cryptoCurrency: 'USDT',
+                        fiatCurrency: 'USD',
+                        side: 'BUY',
+                        page: 1,
+                        pageSize: 1
+                    })
+                });
+
+                console.log('Response Status:', response.status);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ API is working!', data);
+                    setStatus('✅ API Connected', false);
+                    showAlert('✅ API Connection Successful! Try USDT + USD or USDT + INR', 'success');
+                } else {
+                    console.error('❌ API Error:', response.status);
+                    setStatus('❌ API Error', true);
+                    showAlert(`❌ API Error ${response.status}. Try different currency combination.`, 'error');
+                }
+            } catch (error) {
+                console.error('❌ Fetch Error:', error);
+                setStatus('❌ Connection Failed', true);
+                showAlert(`❌ Network Error: ${error.message}. Check internet and try again.`, 'error');
+            }
+        }
+
+        // Fetch data
+        async function fetchData() {
+            const crypto = document.getElementById('crypto').value;
+            const fiat = document.getElementById('fiat').value;
+            const side = document.getElementById('side').value;
+            const pageSize = document.getElementById('pageSize').value;
+
+            console.log(`📤 Fetching ${crypto}/${fiat} ${side}...`);
+            setStatus('Loading...', false);
+            document.getElementById('refreshBtn').disabled = true;
+            isLoading = true;
+
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': API_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        cryptoCurrency: crypto,
+                        fiatCurrency: fiat,
+                        side: side,
+                        page: 1,
+                        pageSize: parseInt(pageSize)
+                    })
+                });
+
+                console.log('Response Status:', response.status);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+
+                if (result.status === 'SUCCESS' && result.data && result.data.length > 0) {
+                    lastData = result.data;
+                    displayData(result.data);
+                    setStatus('✅ Connected', false);
+                    showAlert(`✅ Loaded ${result.data.length} offers`, 'success');
+                } else {
+                    console.warn('⚠️ No data found');
+                    setStatus('✅ Connected', false);
+                    showAlert(`⚠️ No offers found for ${crypto}/${fiat}. Try different combination.`, 'error');
+                    document.getElementById('tableBody').innerHTML = `
+                        <tr>
+                            <td colspan="6" class="empty">
+                                <p>No offers found. Try different currency combination.</p>
+                            </td>
+                        </tr>
+                    `;
+                }
+            } catch (error) {
+                console.error('❌ Error:', error);
+                setStatus('❌ Error', true);
+                showAlert(`❌ Fetch Error: ${error.message}. Check internet or try different currency.`, 'error');
+                document.getElementById('tableBody').innerHTML = `
+                    <tr>
+                        <td colspan="6" class="empty">
+                            <p>❌ Failed to load data</p>
+                            <p style="font-size: 12px; margin-top: 10px;">Error: ${error.message}</p>
+                        </td>
+                    </tr>
+                `;
+            } finally {
+                document.getElementById('refreshBtn').disabled = false;
+                isLoading = false;
+            }
+        }
+
+        // Display data
+        function displayData(data) {
+            if (!data || data.length === 0) {
+                document.getElementById('tableBody').innerHTML = `
+                    <tr>
+                        <td colspan="6" class="empty">No data available</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Update stats
+            const prices = data.map(d => parseFloat(d.price));
+            const minPrice = Math.min(...prices);
+            const maxPrice = Math.max(...prices);
+            const avgPrice = (prices.reduce((a, b) => a + b) / prices.length).toFixed(2);
+
+            document.getElementById('statBuy').textContent = minPrice.toFixed(2);
+            document.getElementById('statSell').textContent = maxPrice.toFixed(2);
+            document.getElementById('statSpread').textContent = ((maxPrice - minPrice) / minPrice * 100).toFixed(2) + '%';
+            document.getElementById('statCount').textContent = data.length;
+
+            // Build table
+            const html = data.slice(0, 50).map(item => {
+                const level = item.merchantLevel || 'NEW';
+                let levelClass = 'new';
+                if (level.includes('GOLD')) levelClass = 'gold';
+                else if (level.includes('SILVER')) levelClass = 'silver';
+
+                const rating = (parseFloat(item.executeRate || 0) * 100).toFixed(0);
+
+                return `
+                    <tr>
+                        <td><strong>${item.nickname || 'Anonymous'}</strong></td>
+                        <td><strong>${parseFloat(item.price).toFixed(2)}</strong></td>
+                        <td>${parseFloat(item.minAmount).toFixed(0)} - ${parseFloat(item.maxAmount).toFixed(0)}</td>
+                        <td>${parseFloat(item.lastQuantity || 0).toFixed(2)}</td>
+                        <td><span class="badge ${levelClass}">${level}</span></td>
+                        <td>${rating}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('tableBody').innerHTML = html;
+        }
+
+        // Handle refresh
+        function handleRefresh() {
+            if (!isLoading) {
+                fetchData();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 P2P Platform initialized');
+            console.log('API Key:', API_KEY.substring(0, 8) + '...');
+        });
+    </script>
+</body>
+</html>
